@@ -1,61 +1,24 @@
 include_guard(GLOBAL)
 
-set(SCORE_ESSENTIA_REVISION "23ae7baddecfc3227ba23ad69fa11f73ac5293a4")
+set(SCORE_ESSENTIA_REVISION "856d5b54b55eaf4207323d0e40f4a047cf628e83")
 set(SCORE_ESSENTIA_SOURCE_DIR "" CACHE PATH
-    "Writable staged source tree of the pinned Essentia revision; empty downloads the archive")
+    "Staged source tree of the pinned ossia/essentia fork; empty downloads the archive")
 
 function(_score_add_essentia)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  find_package(Git REQUIRED)
   include(FetchContent)
   if(SCORE_ESSENTIA_SOURCE_DIR)
     file(REAL_PATH "${SCORE_ESSENTIA_SOURCE_DIR}" _source
       BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
   else()
     FetchContent_Declare(score_essentia_source
-      URL "https://codeload.github.com/MTG/essentia/tar.gz/${SCORE_ESSENTIA_REVISION}"
-      URL_HASH SHA256=41d8ce1308b3471059c67f9e6c857a97e766dfb0b0b741cfedea6db624738c32
+      URL "https://codeload.github.com/ossia/essentia/tar.gz/${SCORE_ESSENTIA_REVISION}"
+      URL_HASH SHA256=c63c150c74415829668e070202d4fb28b33496c5b3491d691d5a84b2fad2d076
       DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
     FetchContent_MakeAvailable(score_essentia_source)
     file(REAL_PATH "${score_essentia_source_SOURCE_DIR}" _source)
   endif()
   set(_src "${_source}/src")
-  set(_generated "${CMAKE_CURRENT_BINARY_DIR}/native/generated")
-  set(_patch_script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patch_essentia.py")
-  set(_patches
-    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/essentia-safety.patch"
-    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/essentia-portability.patch"
-    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/essentia-ossia-fft.patch")
-  set(_profile_script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/generate_essentia_profile.py")
-  file(GLOB_RECURSE _algorithm_headers LIST_DIRECTORIES FALSE CONFIGURE_DEPENDS "${_src}/algorithms/*.h")
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${_patch_script}" ${_patches} "${_profile_script}"
-    "${_source}/VERSION" "${_source}/utils/algorithms_info.py" ${_algorithm_headers})
-  foreach(_patch_file IN LISTS _patches)
-    file(STRINGS "${_patch_file}" _patched_files REGEX "^\\+\\+\\+ b/")
-    foreach(_patched_file IN LISTS _patched_files)
-      string(SUBSTRING "${_patched_file}" 6 -1 _patched_path)
-      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_source}/${_patched_path}")
-    endforeach()
-  endforeach()
-
-  # A downloaded archive can sit under the enclosing score worktree. Do not
-  # let git apply discover that repository and skip the archive's paths.
-  get_filename_component(_source_parent "${_source}" DIRECTORY)
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${_source_parent}"
-      "${Python3_EXECUTABLE}" -B "${_patch_script}" "${_source}" --git "${GIT_EXECUTABLE}"
-    RESULT_VARIABLE _patch_result OUTPUT_VARIABLE _patch_output ERROR_VARIABLE _patch_errors)
-  if(NOT _patch_result STREQUAL "0")
-    message(FATAL_ERROR "Could not patch Essentia (${_patch_result}):\n${_patch_output}${_patch_errors}")
-  endif()
-  file(MAKE_DIRECTORY "${_generated}")
-  execute_process(
-    COMMAND "${Python3_EXECUTABLE}" -B "${_profile_script}" "${_source}" "${_generated}"
-    RESULT_VARIABLE _profile_result OUTPUT_VARIABLE _profile_output ERROR_VARIABLE _profile_errors)
-  if(NOT _profile_result STREQUAL "0")
-    message(FATAL_ERROR "Could not generate the Essentia DSP profile (${_profile_result}):\n${_profile_output}${_profile_errors}")
-  endif()
+  set(_generated "${_source}/score-native")
   include("${_generated}/sources.cmake")
 
   # Use the lightweight core and bundled helpers, with libossia for FFTs.
