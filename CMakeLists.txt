@@ -120,7 +120,7 @@ if(SCORE_ESSENTIA_ANALYSIS_PROBE)
 endif()
 
 if(SCORE_TESTING)
-  add_executable(score_essentia_native_regression EXCLUDE_FROM_ALL tests/NativeRegression.cpp)
+  add_executable(score_essentia_native_regression tests/NativeRegression.cpp)
   target_compile_features(score_essentia_native_regression PRIVATE cxx_std_23)
   target_link_libraries(score_essentia_native_regression PRIVATE score_essentia_native)
   set_target_properties(score_essentia_native_regression PROPERTIES
@@ -128,7 +128,7 @@ if(SCORE_TESTING)
   add_test(NAME Essentia_native_regression COMMAND score_essentia_native_regression)
   foreach(_suite Runtime Quality)
     string(TOLOWER "${_suite}" _lower)
-    add_executable(score_essentia_${_lower}_regression EXCLUDE_FROM_ALL "tests/${_suite}Regression.cpp")
+    add_executable(score_essentia_${_lower}_regression "tests/${_suite}Regression.cpp")
     target_link_libraries(score_essentia_${_lower}_regression PRIVATE score_essentia_processors)
     set_target_properties(score_essentia_${_lower}_regression PROPERTIES
       AUTOMOC OFF AUTOUIC OFF AUTORCC OFF UNITY_BUILD OFF)
