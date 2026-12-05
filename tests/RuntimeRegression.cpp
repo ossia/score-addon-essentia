@@ -1,3 +1,6 @@
+#if defined(_WIN32)
+#include <malloc.h>
+#endif
 #include <Essentia/Node.hpp>
 
 #include <cmath>
@@ -36,10 +39,23 @@ void* allocate(std::size_t size)
 void* allocateAligned(std::size_t size, std::size_t alignment)
 {
   record();
+#if defined(_WIN32)
+  if(void* p = _aligned_malloc(size ? size : 1, alignment))
+    return p;
+#else
   void* p{};
   if(posix_memalign(&p, alignment, size ? size : 1) == 0)
     return p;
+#endif
   throw std::bad_alloc{};
+}
+void releaseAligned(void* p) noexcept
+{
+#if defined(_WIN32)
+  _aligned_free(p);
+#else
+  std::free(p);
+#endif
 }
 struct Scope
 {
@@ -85,19 +101,19 @@ void* operator new[](std::size_t size, std::align_val_t alignment)
 }
 void operator delete(void* p, std::align_val_t) noexcept
 {
-  std::free(p);
+  allocationProbe::releaseAligned(p);
 }
 void operator delete[](void* p, std::align_val_t) noexcept
 {
-  std::free(p);
+  allocationProbe::releaseAligned(p);
 }
 void operator delete(void* p, std::size_t, std::align_val_t) noexcept
 {
-  std::free(p);
+  allocationProbe::releaseAligned(p);
 }
 void operator delete[](void* p, std::size_t, std::align_val_t) noexcept
 {
-  std::free(p);
+  allocationProbe::releaseAligned(p);
 }
 
 namespace
