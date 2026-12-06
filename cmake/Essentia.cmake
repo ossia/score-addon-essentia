@@ -1,33 +1,8 @@
 include_guard(GLOBAL)
 
-set(SCORE_ESSENTIA_REVISION "81ad68897f0ff5bd5989c4be83ad222c23de8b85")
+set(SCORE_ESSENTIA_REVISION "e998b3e81357b390d2d962e1ddaa536d29dcde2e")
 set(SCORE_ESSENTIA_SOURCE_DIR "" CACHE PATH
     "Staged source tree of the pinned ossia/essentia fork; empty downloads the archive")
-
-function(_score_essentia_fix_rogue_vector _header)
-  file(READ "${_header}" _text)
-  if(_text MATCHES "_LIBCPP_ABI_VECTOR_LAYOUT_SIZE_BASED")
-    return()
-  endif()
-  set(_pointers
-"    T** start = reinterpret_cast<T**>(this);
-    *(start+1) = *start + size;
-    *(start+2) = *start + size;
-")
-  string(FIND "${_text}" "${_pointers}" _at)
-  if(_at EQUAL -1)
-    message(FATAL_ERROR "Essentia: the libc++ RogueVector::setSize in ${_header} is not the one this fix knows")
-  endif()
-  string(REPLACE "${_pointers}"
-"#if defined(_LIBCPP_ABI_VECTOR_LAYOUT_SIZE_BASED)
-    size_t* bounds = reinterpret_cast<size_t*>(this);
-    bounds[1] = size;
-    bounds[2] = size;
-#else
-${_pointers}#endif
-" _text "${_text}")
-  file(WRITE "${_header}" "${_text}")
-endfunction()
 
 function(_score_add_essentia)
   include(FetchContent)
@@ -37,11 +12,10 @@ function(_score_add_essentia)
   else()
     FetchContent_Declare(score_essentia_source
       URL "https://codeload.github.com/ossia/essentia/tar.gz/${SCORE_ESSENTIA_REVISION}"
-      URL_HASH SHA256=c281ced7d12ce5cca48821a7c7a93ff09755565f7f75ea0b50f5598b9667be49
+      URL_HASH SHA256=b174815c101aeccae07db912d2c4ecb5cdc97b257c8c8e8a3eb21ccbda1ebb0e
       DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
     FetchContent_MakeAvailable(score_essentia_source)
     file(REAL_PATH "${score_essentia_source_SOURCE_DIR}" _source)
-    _score_essentia_fix_rogue_vector("${_source}/src/essentia/roguevector.h")
   endif()
   set(_src "${_source}/src")
   set(_generated "${_source}/score-native")
