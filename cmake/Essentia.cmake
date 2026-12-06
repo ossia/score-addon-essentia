@@ -1,6 +1,6 @@
 include_guard(GLOBAL)
 
-set(SCORE_ESSENTIA_REVISION "e998b3e81357b390d2d962e1ddaa536d29dcde2e")
+set(SCORE_ESSENTIA_REVISION "bf06f1dda3e31f79771bad5489da4b7948dcdf88")
 set(SCORE_ESSENTIA_SOURCE_DIR "" CACHE PATH
     "Staged source tree of the pinned ossia/essentia fork; empty downloads the archive")
 
@@ -12,7 +12,7 @@ function(_score_add_essentia)
   else()
     FetchContent_Declare(score_essentia_source
       URL "https://codeload.github.com/ossia/essentia/tar.gz/${SCORE_ESSENTIA_REVISION}"
-      URL_HASH SHA256=b174815c101aeccae07db912d2c4ecb5cdc97b257c8c8e8a3eb21ccbda1ebb0e
+      URL_HASH SHA256=844e50b1faf0073efd09d8e8f7fe198f9d5df50b1eaa0ac189b8b44a290d8bc3
       DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
     FetchContent_MakeAvailable(score_essentia_source)
     file(REAL_PATH "${score_essentia_source_SOURCE_DIR}" _source)
